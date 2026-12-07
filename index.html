@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norrlog — log parser, DPS meter and overlay for EverQuest</title>
+<meta name="description" content="Norrlog reads the log EverQuest and EverQuest Legends write as you play and turns it into fights, damage and healing meters, buff timers, loot, experience and a stream overlay. Free and open source.">
+<meta property="og:title" content="Norrlog">
+<meta property="og:description" content="Log parser, DPS meter and stream overlay for EverQuest and EverQuest Legends.">
+<meta property="og:image" content="https://norrlog.hammackj.com/images/dashboard.png">
+<meta property="og:url" content="https://norrlog.hammackj.com/">
+<link rel="icon" type="image/svg+xml" href="images/norrlog.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="images/norrlog-32.png">
+<style>
+  :root {
+    --bg: #030712;        /* gray-950 */
+    --panel: #111827;     /* gray-900 */
+    --edge: #374151;      /* gray-700 */
+    --text: #e5e7eb;      /* gray-200 */
+    --muted: #9ca3af;     /* gray-400 */
+    --cyan: #22d3ee;      /* cyan-400 */
+    --cyan-dark: #0891b2; /* cyan-600 */
+    --cyan-pale: #cffafe; /* cyan-100 */
+    --warn: #fbbf24;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  header.top {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(3, 7, 18, .88);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid #1f2937;
+  }
+  header.top .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 18px; }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 30px; height: 30px; }
+  nav { margin-left: auto; display: flex; gap: 20px; font-size: 15px; }
+  nav a { color: var(--muted); }
+  nav a:hover { color: var(--text); text-decoration: none; }
+
+  .hero { padding: 72px 0 40px; text-align: center; }
+  .hero img.logo { width: 96px; height: 96px; }
+  .hero h1 { font-size: clamp(36px, 6vw, 56px); margin: 16px 0 8px; letter-spacing: -.02em; }
+  .hero p.lede { font-size: 20px; color: var(--muted); max-width: 720px; margin: 0 auto 28px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 20px; border-radius: 8px; font-weight: 600;
+    border: 1px solid var(--edge); color: var(--text); background: var(--panel);
+  }
+  .btn:hover { text-decoration: none; border-color: var(--cyan-dark); }
+  .btn.primary { background: var(--cyan-dark); border-color: var(--cyan-dark); color: #fff; }
+  .btn.primary:hover { background: #0e7490; }
+  .hero .meta { margin-top: 14px; color: var(--muted); font-size: 14px; }
+
+  figure.shot { margin: 40px auto 0; max-width: 1000px; }
+  figure.shot img {
+    width: 100%; height: auto; display: block;
+    border: 1px solid var(--edge); border-radius: 10px;
+    box-shadow: 0 20px 60px rgba(8, 145, 178, .15);
+  }
+  figure.shot figcaption { color: var(--muted); font-size: 14px; text-align: center; margin-top: 10px; }
+
+  section { padding: 64px 0; border-top: 1px solid #1f2937; }
+  section h2 { font-size: 30px; margin: 0 0 8px; letter-spacing: -.01em; }
+  section p.sub { color: var(--muted); margin: 0 0 32px; max-width: 760px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--panel); border: 1px solid #1f2937; border-radius: 10px; padding: 20px;
+  }
+  .card h3 { margin: 0 0 6px; font-size: 17px; color: var(--cyan-pale); }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #1f2937; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td:first-child { color: var(--text); font-weight: 600; }
+  .table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid #1f2937; border-radius: 10px; }
+
+  .os { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .os .card h3 { font-size: 19px; color: var(--text); margin-bottom: 12px; }
+  .os .card .btn { margin: 4px 0 14px; }
+  .os ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 15px; }
+  .os ol li { margin-bottom: 6px; }
+  .tag {
+    display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    margin-left: 8px; vertical-align: middle;
+  }
+  .tag.daily { background: rgba(34, 211, 238, .15); color: var(--cyan); }
+  .tag.exp { background: rgba(251, 191, 36, .15); color: var(--warn); }
+
+  code, pre { font-family: var(--mono); font-size: 14px; }
+  code { background: #1f2937; padding: 1px 6px; border-radius: 4px; color: var(--cyan-pale); }
+  pre {
+    background: var(--panel); border: 1px solid #1f2937; border-radius: 8px;
+    padding: 14px 16px; overflow-x: auto; color: var(--text); margin: 12px 0;
+  }
+  pre code { background: none; padding: 0; color: inherit; }
+
+  .steps { counter-reset: step; display: grid; gap: 16px; }
+  .step { display: grid; grid-template-columns: 40px 1fr; gap: 12px; }
+  .step::before {
+    counter-increment: step; content: counter(step);
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--cyan-dark); color: #fff; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .step h3 { margin: 4px 0 4px; font-size: 17px; }
+  .step p { margin: 0; color: var(--muted); }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+  .two > *, .os > *, .grid > * { min-width: 0; }
+  @media (max-width: 820px) { .two { grid-template-columns: 1fr; } nav { display: none; } }
+
+  .note { border-left: 3px solid var(--warn); padding: 4px 0 4px 14px; color: var(--muted); font-size: 15px; margin: 20px 0 0; }
+  footer { border-top: 1px solid #1f2937; padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="images/norrlog.svg" alt="">Norrlog</a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="#start">Getting started</a>
+      <a href="#overlay">Overlay</a>
+      <a href="https://github.com/hammackj/norrlog">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <img class="logo" src="images/norrlog.svg" alt="Norrlog logo">
+    <h1>Norrlog</h1>
+    <p class="lede">A log parser, DPS meter and stream overlay for <strong>EverQuest</strong> and
+      <strong>EverQuest Legends</strong>. It reads the log the game writes as you play and turns it into
+      fights, meters, buff timers, loot, experience and tradeskills, live and across every session
+      you have logged.</p>
+    <div class="buttons">
+      <a class="btn primary" href="#install" id="hero-download">Download</a>
+      <a class="btn" href="https://github.com/hammackj/norrlog">View on GitHub</a>
+    </div>
+    <div class="meta"><span id="hero-version">Free and open source</span> · MIT licence · Linux, Windows and macOS</div>
+
+    <figure class="shot">
+      <img src="images/dashboard.png" width="1180" height="512"
+           alt="Norrlog's dashboard during a fight: the live damage meter, and a damage-over-time spell ticking on the target">
+      <figcaption>The dashboard during a fight. The screenshots show a made-up character's log.</figcaption>
+    </figure>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>What it shows</h2>
+      <p class="sub">Everything comes from the log file the game already writes. Nothing hooks into
+        the game client and nothing reads its memory.</p>
+      <div class="grid">
+        <div class="card"><h3>Fights</h3><p>Every fight found automatically: damage, DPS, healing,
+          damage taken, crits and a per-ability breakdown for you, your group, your pets and what
+          you fought. Search the history and open any fight for its timeline.</p></div>
+        <div class="card"><h3>Live meters</h3><p>Damage and healing for the current fight, the whole
+          session or the zone.</p></div>
+        <div class="card"><h3>Buff timers</h3><p>Real durations from the game's own spell file, not
+          guesses. Your heals and dots on other people get a countdown per target.</p></div>
+        <div class="card"><h3>Loot and drops</h3><p>What dropped from what, taken or left on the
+          corpse, with the kills behind every count. A count over kills is shown as “seen per
+          kill”, never passed off as a drop rate.</p></div>
+        <div class="card"><h3>Experience and levels</h3><p>Per class and per zone, with alternate
+          advancement. Tell it what your bar shows and it counts on from there.</p></div>
+        <div class="card"><h3>Tradeskills</h3><p>Combines, skill-ups, and what each recipe cost to
+          raise.</p></div>
+        <div class="card"><h3>Class modules</h3><p>For a Monk, Bard, Rogue or Shaman: the buffs to
+          keep up, ability and AA timers, and a panel of the class's own (a bard's melody, a rogue's
+          backstab share, a shaman's slows and dots), with preset alerts.</p></div>
+        <div class="card"><h3>Tells and alerts</h3><p>A tell log, and alerts built from any line: a
+          sound, speech, a banner on the overlay, a countdown. Imports GINA triggers
+          (<code>.gtp</code> or XML) and EQLogParser triggers, and exports for GINA users.</p></div>
+        <div class="card"><h3>Quests, missions and achievements</h3><p>Plane of Sky quest progress
+          (Legends), mission replay timers, and the game's achievements dump with named kills from
+          the log on top.</p></div>
+        <div class="card"><h3>Log search</h3><p>Any line in the log, newest first, as plain text or
+          a regular expression.</p></div>
+        <div class="card"><h3>Stream overlay</h3><p>A transparent window over the game, even a
+          fullscreen one, or a page to add to OBS as a browser source.
+          <a href="#overlay">More below.</a></p></div>
+        <div class="card"><h3>Private by design</h3><p>Your logs and history stay on your machine.
+          The only network use is item look-ups and the update check, and both can be turned
+          off.</p></div>
+      </div>
+
+      <figure class="shot">
+        <img src="images/encounters.png" width="1180" height="560" loading="lazy"
+             alt="The Encounters tab: every fight in the history, with zone, time, DPS and loot">
+        <figcaption>The Encounters tab: every fight in the history, with zone, time, DPS and loot.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="games">
+    <div class="wrap">
+      <h2>Two games, one app</h2>
+      <p class="sub">EverQuest and EverQuest Legends share a client and a log format, and Norrlog
+        reads both the same way. It tells them apart by the install path, and handles what
+        differs:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>EverQuest Legends</th><th>EverQuest</th></tr></thead>
+          <tbody>
+            <tr><td>Classes held</td><td>Three at once; the loadout changes</td><td>One at a time; each class levelled on its own</td></tr>
+            <tr><td>Level cap</td><td>50</td><td>130</td></tr>
+            <tr><td>Where the class comes from</td><td><code>/who</code>, spell sets, the spellbook</td><td><code>/who</code>, the class chat channel, the spellbook</td></tr>
+            <tr><td>Plane of Sky, lockouts, motes</td><td>Yes</td><td>Not shown</td></tr>
+            <tr><td>Loot</td><td>Auto-sell understood</td><td>Drops left on the corpse are counted as seen</td></tr>
+            <tr><td>Item and quest site</td><td><a href="https://eqldb.hammackj.com">eqldb.hammackj.com</a></td><td><a href="https://eqdb.hammackj.com">eqdb.hammackj.com</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>Install</h2>
+      <p class="sub">Download the file for your system from the
+        <a href="https://github.com/hammackj/norrlog/releases/latest">latest release</a><span id="install-version"></span>.
+        Installed copies check for updates when they start and offer them; nothing is installed until
+        you choose <strong>Update</strong>.</p>
+
+      <div class="os">
+        <div class="card">
+          <h3>Linux <span class="tag daily">used daily</span></h3>
+          <a class="btn primary" data-asset="x86_64.AppImage" href="https://github.com/hammackj/norrlog/releases/latest">AppImage (x86_64)</a>
+          <ol>
+            <li>Make it executable: <code>chmod +x Norrlog-*.AppImage</code></li>
+            <li>Run it.</li>
+            <li>Played daily with the game under Wine or CrossOver.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>Windows <span class="tag exp">experimental</span></h3>
+          <a class="btn primary" data-asset="x86_64-windows-setup.exe" href="https://github.com/hammackj/norrlog/releases/latest">Installer (x86_64)</a>
+          <a class="btn" data-asset="x86_64-windows.zip" href="https://github.com/hammackj/norrlog/releases/latest">Portable .zip</a>
+          <ol>
+            <li>Run the installer, or unzip the portable copy anywhere.</li>
+            <li>SmartScreen says “Windows protected your PC”: choose <strong>More info</strong>, then
+              <strong>Run anyway</strong>.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>macOS <span class="tag exp">experimental</span></h3>
+          <a class="btn primary" data-asset="aarch64-macos.dmg" href="https://github.com/hammackj/norrlog/releases/latest">Disk image (Apple Silicon)</a>
+          <ol>
+            <li>Open the <code>.dmg</code> and drag Norrlog to Applications.</li>
+            <li>macOS says it cannot check Norrlog: open <strong>System Settings → Privacy &amp;
+              Security</strong> and choose <strong>Open Anyway</strong>. Or run
+              <code>xattr -dr com.apple.quarantine /Applications/Norrlog.app</code> once.</li>
+          </ol>
+        </div>
+      </div>
+
+      <p class="note">Windows and macOS build and pass the full test suite, but haven't been played
+        with on real hardware yet: expect rough edges, the overlay and spoken alerts above all.
+        Neither is code-signed by Microsoft's or Apple's rules yet, which is why the system asks
+        first. If something breaks, please
+        <a href="https://github.com/hammackj/norrlog/issues">open an issue</a> with your OS version and
+        what you saw.</p>
+
+      <div class="two" style="margin-top:40px">
+        <div>
+          <h3>Check a download</h3>
+          <p style="color:var(--muted)">Every file has a <code>.sha256</code> checksum and a
+            <code>.minisig</code> signature beside it. Installed copies verify the signature
+            themselves before updating. To check by hand, use
+            <a href="https://jedisct1.github.io/minisign/">minisign</a> with the project's public key:</p>
+<pre><code>minisign -Vm &lt;file&gt; -P RWS3or1Ui5F6hhknu3WooKg9KcrGHkPeVT3cR1ufbk2WbcZuXf12d2HL</code></pre>
+          <p style="color:var(--muted)">How the downloads are built and signed is in the
+            <a href="https://github.com/hammackj/norrlog/blob/main/docs/code-signing.md">code signing policy</a>.</p>
+        </div>
+        <div>
+          <h3>Build from source</h3>
+          <p style="color:var(--muted)">You need <a href="https://rustup.rs">Rust</a> (stable). On
+            Debian or Ubuntu, the app also needs:</p>
+<pre><code>sudo apt install libasound2-dev libfontconfig-dev libfreetype-dev \
+  libvulkan-dev libwayland-dev libx11-xcb-dev libxcb1-dev \
+  libxkbcommon-dev libxkbcommon-x11-dev</code></pre>
+<pre><code>git clone https://github.com/hammackj/norrlog
+cd norrlog
+cargo build --release
+./target/release/norrlog</code></pre>
+          <p style="color:var(--muted)"><code>packaging/install-launcher.sh</code> adds it to your
+            desktop's menu.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="wrap">
+      <h2>Getting started</h2>
+      <p class="sub">Norrlog is two programs: <strong>norrlogd</strong>, a small daemon that follows
+        the log and keeps the history, and the <strong>Norrlog</strong> app that shows it. The app
+        starts the daemon for you.</p>
+      <div class="steps">
+        <div class="step"><div><h3>Turn on logging in the game</h3>
+          <p>Type <code>/log on</code>. The game writes <code>Logs/eqlog_&lt;Character&gt;_&lt;server&gt;.txt</code>
+            inside its folder.</p></div></div>
+        <div class="step"><div><h3>Open Settings and pick your log and game folder</h3>
+          <p>The game folder gives buff timers and class detection, which read the game's own
+            <code>spells_us.txt</code>.</p></div></div>
+        <div class="step"><div><h3>Play</h3>
+          <p>Fights, meters and timers fill in as the log grows. The first start reads the whole log
+            once; later starts pick up where they left off.</p></div></div>
+      </div>
+
+      <div class="two" style="margin-top:40px">
+        <div>
+          <h3>Where your data lives</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th></th><th>Settings</th><th>History</th></tr></thead>
+              <tbody>
+                <tr><td>Linux</td><td><code>~/.config/norrlog</code></td><td><code>~/.local/share/norrlog</code></td></tr>
+                <tr><td>macOS</td><td colspan="2"><code>~/Library/Application Support/norrlog</code></td></tr>
+                <tr><td>Windows</td><td colspan="2"><code>%APPDATA%\norrlog</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3>What uses the network</h3>
+          <p style="color:var(--muted)">Only two things, and nothing about you or your logs is sent:</p>
+          <ul style="color:var(--muted)">
+            <li><strong>Item look-ups</strong> for tooltips and quest panels, from eqldb or eqdb. Turn
+              them off under Settings › Item info, or start the daemon with <code>--eqdb off</code>.</li>
+            <li><strong>The update check</strong>, in installed copies only: one request to GitHub's
+              releases API. Off under Settings › Updates.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="overlay">
+    <div class="wrap">
+      <h2>Overlay</h2>
+      <div class="two">
+        <div>
+          <h3>Over the game</h3>
+          <p style="color:var(--muted)">Click <strong>overlay</strong> in the header. It's a
+            transparent window that stays above the game, even fullscreen, and lets clicks through.
+            Settings chooses its panels, position and width. On Wayland it needs a compositor with
+            layer-shell (KDE, Sway, Hyprland and most others; not GNOME); on X11 any window
+            manager works.</p>
+        </div>
+        <div>
+          <h3>In OBS</h3>
+          <p style="color:var(--muted)">Add a <strong>Browser Source</strong>, about 360×420, pointing at:</p>
+<pre><code>http://127.0.0.1:8777/overlay</code></pre>
+          <p style="color:var(--muted)">The page paints no background, so it composites cleanly.
+            Options go on the URL, for example
+            <code>?panels=meter,buffs&amp;scale=1.25</code>.</p>
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-top:24px">
+        <table>
+          <thead><tr><th>Option</th><th>Effect</th></tr></thead>
+          <tbody>
+            <tr><td><code>panels=meter,buffs</code></td><td>Which panels to show: <code>meter</code>, <code>dps</code>, <code>outgoing</code>, <code>incoming</code>, <code>xp</code>, <code>heals</code>, <code>taken</code>, <code>auras</code>, <code>buffs</code>, <code>class</code>, <code>debuffs</code>, <code>others</code>, <code>fct</code>, <code>motes</code>, <code>charm</code>, <code>sky</code>, <code>apps</code></td></tr>
+            <tr><td><code>rows=6</code></td><td>Most damage meter rows</td></tr>
+            <tr><td><code>buffs=8</code></td><td>Most buff timers</td></tr>
+            <tr><td><code>scale=1.25</code></td><td>Zoom, for 4K captures</td></tr>
+            <tr><td><code>width=340</code></td><td>Width in pixels</td></tr>
+            <tr><td><code>self=1</code></td><td>Only your own row</td></tr>
+            <tr><td><code>enemies=0</code></td><td>Hide enemy rows</td></tr>
+            <tr><td><code>scope=session</code></td><td>Meter the session instead of the fight (<code>zone</code> for the zone)</td></tr>
+            <tr><td><code>idle=1</code></td><td>Keep the last fight on screen between pulls</td></tr>
+            <tr><td><code>alerts=0</code></td><td>Hide alert banners and countdowns</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="more">
+    <div class="wrap">
+      <div class="grid">
+        <div class="card"><h3>For developers</h3><p>The parser and engine are their own crates in
+          <a href="https://github.com/hammackj/norrlog-engine">norrlog-engine</a>, with the
+          <code>norrlog-report</code> and <code>norrlog-coverage</code> command-line tools.
+          <a href="https://github.com/hammackj/norrlog/blob/main/docs/how-it-works.md">How it works</a>
+          covers the daemon's API and how far to trust each number.</p></div>
+        <div class="card"><h3>Contributing</h3><p>Bug reports and fixes are welcome. See
+          <a href="https://github.com/hammackj/norrlog/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>
+          and the <a href="https://github.com/hammackj/norrlog/issues">issue tracker</a>.</p></div>
+        <div class="card"><h3>Built with Claude</h3><p>Norrlog was written with a lot of help from
+          <a href="https://claude.com/claude-code">Claude Code</a>. The maintainer sets the design
+          and decides what ships. Every fix comes with a test that fails without it.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>Norrlog is MIT licensed · <a href="https://github.com/hammackj/norrlog">Source</a> ·
+      <a href="https://github.com/hammackj/norrlog/releases">Releases</a></div>
+    <div>Not affiliated with Daybreak. EverQuest is © Daybreak Game Company. No game data ships with Norrlog.</div>
+  </div>
+</footer>
+
+<script>
+  // Point the download buttons at the latest release's files. Without
+  // JavaScript, or if GitHub doesn't answer, they go to the release page.
+  fetch("https://api.github.com/repos/hammackj/norrlog/releases/latest")
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function (rel) {
+      var assets = rel.assets || [];
+      document.querySelectorAll("a[data-asset]").forEach(function (a) {
+        var want = a.getAttribute("data-asset");
+        var hit = assets.find(function (x) { return x.name.endsWith(want); });
+        if (hit) { a.href = hit.browser_download_url; }
+      });
+      var v = (rel.tag_name || "").replace(/^v/, "");
+      if (v) {
+        document.getElementById("hero-version").textContent = "Version " + v;
+        document.getElementById("install-version").textContent = " (" + v + ")";
+      }
+    })
+    .catch(function () {});
+</script>
+</body>
+</html>
