@@ -9,7 +9,7 @@ eqldb.
 Push to `main`. `.github/workflows/deploy.yml` copies the site's files with
 rsync over SSH, then fetches the live page to check it. It runs only when a
 site file changes, and can be run by hand from the Actions tab
-(**Deploy → Run workflow**).
+(**Deploy > Run workflow**).
 
 The workflow's SSH key can do one thing on the server: write into
 `/srv/norrlog.hammackj.com`. Its `authorized_keys` line forces `rrsync` and
@@ -20,8 +20,8 @@ host key is pinned in a secret rather than accepted on first use.
 
 ## One-time setup
 
-1. **DNS.** In DigitalOcean (Networking → Domains → hammackj.com), add an A record
-   `norrlog` → `143.198.186.103`.
+1. **DNS.** In DigitalOcean (Networking > Domains > hammackj.com), add an A record
+   `norrlog` > `143.198.186.103`.
 
 2. **Caddy.** On the droplet, add the site block and reload:
 
@@ -42,7 +42,7 @@ host key is pinned in a secret rather than accepted on first use.
    On the droplet, append to `~deploy/.ssh/authorized_keys` (one line):
 
    ```
-   command="/usr/bin/rrsync -wo -munge /srv/norrlog.hammackj.com",restrict ssh-ed25519 AAAA… github-actions norrlog.hammackj.com
+   command="/usr/bin/rrsync -wo -munge /srv/norrlog.hammackj.com",restrict ssh-ed25519 AAAA... github-actions norrlog.hammackj.com
    ```
 
 4. **Secrets and a variable** in the GitHub repo:
@@ -57,9 +57,9 @@ host key is pinned in a secret rather than accepted on first use.
    Check the keyscan's fingerprint against `ssh-keygen -lf
    /etc/ssh/ssh_host_ed25519_key.pub` on the droplet before trusting it.
 
-The workflow names a `production` environment. Under **Settings → Environments
-→ production** you can require an approval before each deploy, or limit it to
-`main`; neither is needed.
+The workflow names a `production` environment. Under
+**Settings > Environments > production** you can require an approval before
+each deploy, or limit it to `main`; neither is needed.
 
 ## Deploying by hand
 

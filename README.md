@@ -75,7 +75,7 @@ writes that log. To retake them:
    `http://127.0.0.1:<port>/overlay` in a browser with a transparent
    background for `images/overlay.png`.
 
-The Dashboard shot has the Shaman class module switched off (Settings ›
+The Dashboard shot has the Shaman class module switched off (Settings >
 Class modules).
 
 ## Licence

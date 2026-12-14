@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Norrlog — log parser, DPS meter and overlay for EverQuest</title>
+<title>Norrlog: log parser, DPS meter and overlay for EverQuest</title>
 <meta name="description" content="Norrlog reads the log EverQuest and EverQuest Legends write as you play and turns it into fights, damage, healing and tanking meters, buff and ability timers, alerts and a stream overlay. Free and open source.">
 <meta property="og:title" content="Norrlog">
 <meta property="og:description" content="Log parser, DPS meter and stream overlay for EverQuest and EverQuest Legends.">
@@ -132,6 +132,7 @@
 
   .overlay-shot { display: block; max-width: 100%; height: auto; margin-top: 16px;
     padding: 12px; border-radius: 10px; background: linear-gradient(135deg, #1e3a4a, #3b2f4a); }
+  .grid.two-up { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
   .note { border-left: 3px solid var(--warn); padding: 4px 0 4px 14px; color: var(--muted); font-size: 15px; margin: 20px 0 0; }
   footer { border-top: 1px solid #1f2937; padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; }
@@ -258,7 +259,7 @@
           <a class="btn" data-asset="x86_64-windows.zip" href="https://github.com/hammackj/norrlog/releases/latest">Portable .zip</a>
           <ol>
             <li>Run the installer, or unzip the portable copy anywhere.</li>
-            <li>SmartScreen says “Windows protected your PC”: choose <strong>More info</strong>, then
+            <li>SmartScreen says "Windows protected your PC": choose <strong>More info</strong>, then
               <strong>Run anyway</strong>.</li>
           </ol>
         </div>
@@ -267,7 +268,7 @@
           <a class="btn primary" data-asset="aarch64-macos.dmg" href="https://github.com/hammackj/norrlog/releases/latest">Disk image (Apple Silicon)</a>
           <ol>
             <li>Open the <code>.dmg</code> and drag Norrlog to Applications.</li>
-            <li>macOS says it cannot check Norrlog: open <strong>System Settings → Privacy &amp;
+            <li>macOS says it cannot check Norrlog: open <strong>System Settings &gt; Privacy &amp;
               Security</strong> and choose <strong>Open Anyway</strong>. Or run
               <code>xattr -dr com.apple.quarantine /Applications/Norrlog.app</code> once.</li>
           </ol>
@@ -346,7 +347,7 @@ cargo build --release
           <h3>What uses the network</h3>
           <p style="color:var(--muted)">One thing, and nothing about you or your logs is sent:
             <strong>the update check</strong>, in installed copies only. It is one request to
-            GitHub's releases API, and it is off under Settings › Updates. Spell cards read the
+            GitHub's releases API, and it is off under Settings &gt; Updates. Spell cards read the
             classes and levels from your own <code>spells_us.txt</code>.</p>
           <h3 style="margin-top:28px">Backing up</h3>
           <p style="color:var(--muted)">Most of what Norrlog keeps can be rebuilt by reading the logs
@@ -404,7 +405,7 @@ cargo build --release
 
   <section id="more">
     <div class="wrap">
-      <div class="grid">
+      <div class="grid two-up">
         <div class="card"><h3>For developers</h3><p>The parser and engine are their own crates in
           <a href="https://github.com/hammackj/norrlog-engine">norrlog-engine</a>, with the
           <code>norrlog-report</code> and <code>norrlog-coverage</code> command-line tools.
@@ -413,9 +414,6 @@ cargo build --release
         <div class="card"><h3>Contributing</h3><p>Bug reports and fixes are welcome. See
           <a href="https://github.com/hammackj/norrlog/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>
           and the <a href="https://github.com/hammackj/norrlog/issues">issue tracker</a>.</p></div>
-        <div class="card"><h3>Built with Claude</h3><p>Norrlog was written with a lot of help from
-          <a href="https://claude.com/claude-code">Claude Code</a>. The maintainer sets the design
-          and decides what ships. Every fix comes with a test that fails without it.</p></div>
       </div>
     </div>
   </section>
