@@ -37,7 +37,7 @@ jobs:
           cp -r images _site/
 
       # The key is limited on the server, in authorized_keys, to
-      #   command="/usr/bin/rrsync -wo /srv/norrlog.hammackj.com",restrict
+      #   command="/usr/bin/rrsync -wo -munge /srv/norrlog.hammackj.com",restrict
       # so it can write into the site's folder and do nothing else: no shell,
       # no other path. The host key is pinned rather than trusted on first use.
       - name: Set up SSH
@@ -55,7 +55,7 @@ jobs:
         env:
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
         run: |
-          rsync -rlptvz --delete --chmod=D755,F644 \
+          rsync -rptvz --delete --chmod=D755,F644 \
             -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
             _site/ "$DEPLOY_HOST:./"
 

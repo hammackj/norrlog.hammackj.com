@@ -14,8 +14,9 @@ site file changes, and can be run by hand from the Actions tab
 The workflow's SSH key can do one thing on the server: write into
 `/srv/norrlog.hammackj.com`. Its `authorized_keys` line forces `rrsync` and
 `restrict`, so a leaked key gives no shell, no port forwarding and no other
-path. The server's host key is pinned in a secret rather than accepted on
-first use.
+path. `-munge` defuses any symlink it uploads, so a link cannot make Caddy
+serve a file from outside the site (another site's config, say). The server's
+host key is pinned in a secret rather than accepted on first use.
 
 ## One-time setup
 
@@ -41,7 +42,7 @@ first use.
    On the droplet, append to `~deploy/.ssh/authorized_keys` (one line):
 
    ```
-   command="/usr/bin/rrsync -wo /srv/norrlog.hammackj.com",restrict ssh-ed25519 AAAA… github-actions norrlog.hammackj.com
+   command="/usr/bin/rrsync -wo -munge /srv/norrlog.hammackj.com",restrict ssh-ed25519 AAAA… github-actions norrlog.hammackj.com
    ```
 
 4. **Secrets and a variable** in the GitHub repo:
