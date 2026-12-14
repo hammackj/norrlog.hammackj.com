@@ -1,0 +1,71 @@
+name: Deploy
+
+# Every push to main that touches the site goes live on the droplet.
+# Run by hand from the Actions tab with "Run workflow".
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - robots.txt
+      - images/**
+      - .github/workflows/deploy.yml
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits for the one in flight.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://norrlog.hammackj.com/
+    steps:
+      - uses: actions/checkout@v4
+
+      # Only what the site serves: never .github, deploy/ or anything else here.
+      - name: Stage the site
+        run: |
+          mkdir _site
+          cp index.html robots.txt _site/
+          cp -r images _site/
+
+      # The key is limited on the server, in authorized_keys, to
+      #   command="/usr/bin/rrsync -wo /srv/norrlog.hammackj.com",restrict
+      # so it can write into the site's folder and do nothing else: no shell,
+      # no other path. The host key is pinned rather than trusted on first use.
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # Paths are relative to the folder rrsync confines the key to.
+      - name: Upload
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          rsync -rlptvz --delete --chmod=D755,F644 \
+            -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            _site/ "$DEPLOY_HOST:./"
+
+      - name: Check the live page
+        run: |
+          curl -fsS --retry 3 --retry-delay 5 https://norrlog.hammackj.com/ -o page.html
+          grep -q "<title>Norrlog" page.html
+          curl -fsS -o /dev/null https://norrlog.hammackj.com/images/dashboard.png
+          echo "Live: https://norrlog.hammackj.com/"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
