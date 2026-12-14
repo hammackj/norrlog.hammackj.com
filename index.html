@@ -4,9 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Norrlog — log parser, DPS meter and overlay for EverQuest</title>
-<meta name="description" content="Norrlog reads the log EverQuest and EverQuest Legends write as you play and turns it into fights, damage and healing meters, buff timers, loot, experience and a stream overlay. Free and open source.">
+<meta name="description" content="Norrlog reads the log EverQuest and EverQuest Legends write as you play and turns it into fights, damage, healing and tanking meters, buff and ability timers, alerts and a stream overlay. Free and open source.">
 <meta property="og:title" content="Norrlog">
 <meta property="og:description" content="Log parser, DPS meter and stream overlay for EverQuest and EverQuest Legends.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://norrlog.hammackj.com/">
+<link rel="apple-touch-icon" href="images/norrlog-256.png">
+<meta name="theme-color" content="#030712">
 <meta property="og:image" content="https://norrlog.hammackj.com/images/dashboard.png">
 <meta property="og:url" content="https://norrlog.hammackj.com/">
 <link rel="icon" type="image/svg+xml" href="images/norrlog.svg">
@@ -151,8 +156,8 @@
     <h1>Norrlog</h1>
     <p class="lede">A log parser, DPS meter and stream overlay for <strong>EverQuest</strong> and
       <strong>EverQuest Legends</strong>. It reads the log the game writes as you play and turns it into
-      fights, meters, buff timers, loot, experience and tradeskills, live and across every session
-      you have logged.</p>
+      fights, damage, healing and tanking meters, buff and ability timers and alerts, live and
+      across every session you have logged.</p>
     <div class="buttons">
       <a class="btn primary" href="#install" id="hero-download">Download</a>
       <a class="btn" href="https://github.com/hammackj/norrlog">View on GitHub</a>
@@ -160,7 +165,7 @@
     <div class="meta"><span id="hero-version">Free and open source</span> · MIT licence · Linux, Windows and macOS</div>
 
     <figure class="shot">
-      <img src="images/dashboard.png" width="1180" height="512"
+      <img src="images/dashboard.png" width="1180" height="430"
            alt="Norrlog's dashboard during a fight: the live damage meter, and a damage-over-time spell ticking on the target">
       <figcaption>The dashboard during a fight. The screenshots show a made-up character's log.</figcaption>
     </figure>
@@ -175,40 +180,33 @@
         <div class="card"><h3>Fights</h3><p>Every fight found automatically: damage, DPS, healing,
           damage taken, crits and a per-ability breakdown for you, your group, your pets and what
           you fought. Search the history and open any fight for its timeline.</p></div>
-        <div class="card"><h3>Live meters</h3><p>Damage and healing for the current fight, the whole
-          session or the zone.</p></div>
+        <div class="card"><h3>Live meters</h3><p>Damage, healing and damage taken for the current
+          fight, the whole session or the zone.</p></div>
         <div class="card"><h3>Buff timers</h3><p>Real durations from the game's own spell file, not
           guesses. Your heals and dots on other people get a countdown per target.</p></div>
-        <div class="card"><h3>Loot and drops</h3><p>What dropped from what, taken or left on the
-          corpse, with the kills behind every count. A count over kills is shown as “seen per
-          kill”, never passed off as a drop rate.</p></div>
-        <div class="card"><h3>Experience and levels</h3><p>Per class and per zone, with alternate
-          advancement. Tell it what your bar shows and it counts on from there.</p></div>
-        <div class="card"><h3>Tradeskills</h3><p>Combines, skill-ups, and what each recipe cost to
-          raise.</p></div>
-        <div class="card"><h3>Class modules</h3><p>For a Monk, Bard, Rogue or Shaman: the buffs to
+        <div class="card"><h3>Fight detail</h3><p>Each fight's breakdown per ability, who cast
+          what, the hits that landed before you died, and a one-line parse to paste into
+          chat. Export the list as <code>.md</code> or <code>.csv</code>.</p></div>
+        <div class="card"><h3>Classes and class modules</h3><p>Classes are read from
+          <code>/who</code>, the class channel and the spells cast. For a Monk, Bard, Rogue or Shaman: the buffs to
           keep up, ability and AA timers, and a panel of the class's own (a bard's melody, a rogue's
           backstab share, a shaman's slows and dots), with preset alerts.</p></div>
-        <div class="card"><h3>Tells and alerts</h3><p>A tell log, and alerts built from any line: a
-          sound, speech, a banner on the overlay, a countdown. Imports GINA triggers
+        <div class="card"><h3>Alerts and triggers</h3><p>Alerts built from any line: a sound,
+          speech, a banner on the overlay, a countdown. Imports GINA triggers
           (<code>.gtp</code> or XML) and EQLogParser triggers, and exports for GINA users.</p></div>
-        <div class="card"><h3>Quests, missions and achievements</h3><p>Plane of Sky quest progress
-          (Legends), mission replay timers, and the game's achievements dump with named kills from
-          the log on top.</p></div>
         <div class="card"><h3>Log search</h3><p>Any line in the log, newest first, as plain text or
           a regular expression.</p></div>
         <div class="card"><h3>Stream overlay</h3><p>A transparent window over the game, even a
           fullscreen one, or a page to add to OBS as a browser source.
           <a href="#overlay">More below.</a></p></div>
         <div class="card"><h3>Private by design</h3><p>Your logs and history stay on your machine.
-          The only network use is item look-ups and the update check, and both can be turned
-          off.</p></div>
+          The only network use is the update check, and it can be turned off.</p></div>
       </div>
 
       <figure class="shot">
-        <img src="images/encounters.png" width="1180" height="560" loading="lazy"
-             alt="The Encounters tab: every fight in the history, with zone, time, DPS and loot">
-        <figcaption>The Encounters tab: every fight in the history, with zone, time, DPS and loot.</figcaption>
+        <img src="images/encounters.png" width="1100" height="478" loading="lazy"
+             alt="The Encounters tab: every fight in the history, with zone, time and DPS">
+        <figcaption>The Encounters tab: every fight in the history, with zone, time and DPS.</figcaption>
       </figure>
     </div>
   </section>
@@ -225,10 +223,9 @@
           <tbody>
             <tr><td>Classes held</td><td>Three at once; the loadout changes</td><td>One at a time; each class levelled on its own</td></tr>
             <tr><td>Level cap</td><td>50</td><td>130</td></tr>
+            <tr><td>An unplayed class</td><td>Level 10</td><td>Unknown until something states it</td></tr>
             <tr><td>Where the class comes from</td><td><code>/who</code>, spell sets, the spellbook</td><td><code>/who</code>, the class chat channel, the spellbook</td></tr>
-            <tr><td>Plane of Sky, lockouts, motes</td><td>Yes</td><td>Not shown</td></tr>
-            <tr><td>Loot</td><td>Auto-sell understood</td><td>Drops left on the corpse are counted as seen</td></tr>
-            <tr><td>Item and quest site</td><td><a href="https://eqldb.hammackj.com">eqldb.hammackj.com</a></td><td><a href="https://eqdb.hammackj.com">eqdb.hammackj.com</a></td></tr>
+            <tr><td>Spell file</td><td>174 fields</td><td>166 fields</td></tr>
           </tbody>
         </table>
       </div>
@@ -334,7 +331,7 @@ cargo build --release
           <h3>Where your data lives</h3>
           <div class="table-wrap">
             <table>
-              <thead><tr><th></th><th>Settings</th><th>History</th></tr></thead>
+              <thead><tr><th></th><th>Settings</th><th>History (<code>history.db</code>)</th></tr></thead>
               <tbody>
                 <tr><td>Linux</td><td><code>~/.config/norrlog</code></td><td><code>~/.local/share/norrlog</code></td></tr>
                 <tr><td>macOS</td><td colspan="2"><code>~/Library/Application Support/norrlog</code></td></tr>
@@ -345,13 +342,15 @@ cargo build --release
         </div>
         <div>
           <h3>What uses the network</h3>
-          <p style="color:var(--muted)">Only two things, and nothing about you or your logs is sent:</p>
-          <ul style="color:var(--muted)">
-            <li><strong>Item look-ups</strong> for tooltips and quest panels, from eqldb or eqdb. Turn
-              them off under Settings › Item info, or start the daemon with <code>--eqdb off</code>.</li>
-            <li><strong>The update check</strong>, in installed copies only: one request to GitHub's
-              releases API. Off under Settings › Updates.</li>
-          </ul>
+          <p style="color:var(--muted)">One thing, and nothing about you or your logs is sent:
+            <strong>the update check</strong>, in installed copies only. It is one request to
+            GitHub's releases API, and it is off under Settings › Updates. Spell cards read the
+            classes and levels from your own <code>spells_us.txt</code>.</p>
+          <h3 style="margin-top:28px">Backing up</h3>
+          <p style="color:var(--muted)">Most of what Norrlog keeps can be rebuilt by reading the logs
+            again, but <code>history.db</code> also holds class levels you entered and your alert
+            rules. Copy it while Norrlog is closed, or take a consistent copy while it runs:</p>
+<pre><code>sqlite3 ~/.local/share/norrlog/history.db ".backup history-backup.db"</code></pre>
         </div>
       </div>
     </div>
@@ -382,13 +381,14 @@ cargo build --release
         <table>
           <thead><tr><th>Option</th><th>Effect</th></tr></thead>
           <tbody>
-            <tr><td><code>panels=meter,buffs</code></td><td>Which panels to show: <code>meter</code>, <code>dps</code>, <code>outgoing</code>, <code>incoming</code>, <code>xp</code>, <code>heals</code>, <code>taken</code>, <code>auras</code>, <code>buffs</code>, <code>class</code>, <code>debuffs</code>, <code>others</code>, <code>fct</code>, <code>motes</code>, <code>charm</code>, <code>sky</code>, <code>apps</code></td></tr>
+            <tr><td><code>panels=meter,buffs</code></td><td>Which panels to show: <code>meter</code>, <code>dps</code>, <code>outgoing</code>, <code>incoming</code>, <code>heals</code>, <code>taken</code>, <code>auras</code>, <code>buffs</code>, <code>class</code>, <code>debuffs</code>, <code>others</code>, <code>fct</code>, <code>charm</code>, <code>apps</code></td></tr>
             <tr><td><code>rows=6</code></td><td>Most damage meter rows</td></tr>
             <tr><td><code>buffs=8</code></td><td>Most buff timers</td></tr>
             <tr><td><code>scale=1.25</code></td><td>Zoom, for 4K captures</td></tr>
             <tr><td><code>width=340</code></td><td>Width in pixels</td></tr>
             <tr><td><code>self=1</code></td><td>Only your own row</td></tr>
             <tr><td><code>enemies=0</code></td><td>Hide enemy rows</td></tr>
+            <tr><td><code>crit=0</code></td><td>Hide the crit % column in the meter</td></tr>
             <tr><td><code>scope=session</code></td><td>Meter the session instead of the fight (<code>zone</code> for the zone)</td></tr>
             <tr><td><code>idle=1</code></td><td>Keep the last fight on screen between pulls</td></tr>
             <tr><td><code>alerts=0</code></td><td>Hide alert banners and countdowns</td></tr>
